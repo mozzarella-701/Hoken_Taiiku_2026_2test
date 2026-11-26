@@ -40,6 +40,12 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
 .wrong li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .wrong b{color:var(--ng)}
 .hide{display:none}
+.nick{display:block;margin:0 0 16px;font-size:14px;color:var(--sub)}
+.nick input{display:block;margin-top:4px;width:100%;max-width:320px;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.rank{margin:0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:3em 1fr auto;gap:8px;align-items:baseline;padding:10px 12px;border-top:1px solid var(--line)}
+.rank li.mine{background:var(--okbg);border-radius:10px;font-weight:700}
+.rank .n{color:var(--sub);font-size:13px;grid-column:2/4}
 .sub{color:var(--sub);margin:0 0 16px;font-size:15px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -49,6 +55,7 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
 <section id="home">
   <h1>保健テスト 予想問題</h1>
   <p class="lead">新しい問題 → まちがいを全部なおす → 次の新しい問題、の順で進みます。</p>
+  <label class="nick">ニックネーム（ランキングに表示されます）<input id="nick" maxlength="12" autocomplete="nickname" placeholder="12文字まで"></label>
   <div class="chips" id="chips"></div>
   <div class="row">
     <label>1回の問題数
@@ -57,7 +64,7 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
     <button class="btn" id="start">スタート</button>
   </div>
   <p class="lead" id="total"></p>
-  <button class="btn sec" id="resetHome">最初からやり直す</button>
+  <div class="row"><button class="btn sec" id="rankHome">ランキングを見る</button><button class="btn sec" id="resetHome">最初からやり直す</button></div>
 </section>
 
 <section id="quiz" class="hide">
@@ -79,8 +86,15 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
     <p class="sub" id="sub"></p>
     <div class="row" id="actions"></div>
     <p class="lead" id="msg" role="status"></p>
+    <img id="shareImg" class="hide" alt="結果の画像" style="max-width:100%;border-radius:12px;margin:0 0 12px">
     <ul class="wrong" id="wrongList"></ul>
   </div>
+</section>
+<section id="rank" class="hide">
+  <h1>ランキング</h1>
+  <p class="lead" id="rankMsg" role="status"></p>
+  <div class="card" style="padding:8px"><ol class="rank" id="rankList"></ol></div>
+  <div class="row" style="margin-top:16px"><button class="btn sec" id="rankBack">もどる</button></div>
 </section>
 </main>
 
@@ -213,16 +227,19 @@ const Q=[
 const $=id=>document.getElementById(id);
 const topics=[...new Set(Q.map(q=>q[0]))];
 const KEY="hoken-quiz-v2";
-let S={seen:[],first:0,total:0,rounds:0};
-try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.seen))S=r}catch(e){}
+// ランキングを使うときは、ここに Apps Script のウェブアプリURLを入れる
+const API_URL="";
+let S={seen:[],first:0,total:0,rounds:0,uid:"",nick:""};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.seen))S=Object.assign(S,r)}catch(e){}
+if(!S.uid)S.uid="u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-let sel=new Set(topics),queue=[],phase="new",roundSize=0,roundRight=0,wrongSet=[],fixTotal=0,fixed=0,locked=false,lastOk=true;
+let sel=new Set(topics),queue=[],phase="new",roundSize=0,roundRight=0,wrongSet=[],roundTopics={},fixTotal=0,fixed=0,locked=false,lastOk=true;
 
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const mk=i=>({i,order:shuffle([0,1,2,3])});
 const rem=()=>Q.map((_,i)=>i).filter(i=>sel.has(Q[i][0])&&!S.seen.includes(i));
 const pct=(a,b)=>b?Math.round(a/b*100):0;
-function show(id){["home","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
+function show(id){["home","quiz","result","rank"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
 
 function renderHome(){
   const box=$("chips");box.innerHTML="";
@@ -239,7 +256,7 @@ function startRound(){
   const pool=rem();
   if(!pool.length){alert("選んだ単元の問題は全部出題しました。単元を変えるか、最初からやり直してください。");renderHome();show("home");return}
   queue=shuffle(pool).slice(0,+$("count").value).map(mk);
-  roundSize=queue.length;roundRight=0;wrongSet=[];phase="new";S.rounds++;save();
+  roundSize=queue.length;roundRight=0;wrongSet=[];roundTopics={};phase="new";S.rounds++;save();
   show("quiz");ask();
 }
 function startFix(){
@@ -270,6 +287,7 @@ function choose(btn,ok){
   if(phase==="new"){
     if(!S.seen.includes(i))S.seen.push(i);
     S.total++;
+    const tp=Q[i][0],rt=roundTopics[tp]||(roundTopics[tp]={r:0,t:0});rt.t++;if(ok)rt.r++;
     if(ok){S.first++;roundRight++}else wrongSet.push(i);
     save();
   }else if(ok)fixed++;
@@ -286,7 +304,7 @@ $("next").onclick=()=>{
 };
 
 function setResult(title,score,comment,sub,buttons,list){
-  $("rTitle").textContent=title;$("score").textContent=score;$("comment").textContent=comment;$("sub").textContent=sub;$("msg").textContent="";
+  $("rTitle").textContent=title;$("score").textContent=score;$("comment").textContent=comment;$("sub").textContent=sub;$("msg").textContent="";$("shareImg").classList.add("hide");
   const a=$("actions");a.innerHTML="";
   buttons.forEach(([label,fn,sec])=>{const b=document.createElement("button");b.className="btn"+(sec?" sec":"");b.textContent=label;b.onclick=fn;a.appendChild(b)});
   const ul=$("wrongList");ul.innerHTML="";
@@ -294,33 +312,144 @@ function setResult(title,score,comment,sub,buttons,list){
   show("result");
 }
 function showMid(){
+  submitScore();
   setResult("第"+S.rounds+"回　1回目の結果",roundRight+" / "+roundSize+"（"+pct(roundRight,roundSize)+"％）",
     "まちがえた"+wrongSet.length+"問を全部なおせたら、新しい問題に進めます。",
     "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）",
     [["まちがえた問題をなおす",startFix]],wrongSet);
 }
 function showDone(){
+  submitScore();
   const left=rem().length,p=pct(roundRight,roundSize);
   const btns=[];
   if(left)btns.push(["新しい問題へ",startRound]);
-  btns.push(["スコアをシェア",share,true],["単元を選ぶ",()=>{renderHome();show("home")},true],["最初からやり直す",reset,true]);
+  btns.push(["画像で保存・シェア",shareImage],["ランキング",()=>openRank("result"),true],["文字でシェア",share,true],["単元を選ぶ",()=>{renderHome();show("home")},true],["最初からやり直す",reset,true]);
   setResult(left?"第"+S.rounds+"回　クリア！":"全問クリア！",roundRight+" / "+roundSize+"（"+p+"％）",
     wrongSet.length?"まちがいを全部なおせました。（点数は1回目の結果です）":"ぜんぶ1回で正解。すごい！",
     "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）　未出題 "+left+"問",btns);
 }
 
+const IMG_FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif';
+function penCircle(g,cx,cy,rx,ry,col){
+  g.strokeStyle=col;g.lineWidth=11;g.lineCap="round";g.lineJoin="round";g.beginPath();
+  const n=140,turns=1.12,start=-2.2;
+  for(let i=0;i<=n;i++){
+    const t=i/n,a=start+t*turns*2*Math.PI,k=1+0.045*Math.sin(a*3+1)+0.05*t;
+    const x=cx+Math.cos(a)*rx*k,y=cy+Math.sin(a)*ry*k*(1-0.04*t);
+    if(i)g.lineTo(x,y);else g.moveTo(x,y);
+  }
+  g.stroke();
+}
+function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
+async function makeImage(){
+  try{await document.fonts.load('700 40px "Zen Maru Gothic"');await document.fonts.load('500 30px "Zen Maru Gothic"')}catch(e){}
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),F=IMG_FONT;
+  const NAVY="#1B2A4A",BLUE="#2B5BD7",RED="#E0314B",SUB="#5B6880";
+  // ノート風の背景
+  g.fillStyle="#F6F9FF";g.fillRect(0,0,W,H);
+  g.strokeStyle="#CFDDF2";g.lineWidth=2;
+  for(let y=120;y<H;y+=60){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.strokeStyle="#E0566B";g.lineWidth=3;g.beginPath();g.moveTo(110,0);g.lineTo(110,H);g.stroke();
+  [200,675,1150].forEach(y=>{g.fillStyle="#E4ECF9";g.beginPath();g.arc(52,y,18,0,Math.PI*2);g.fill();g.strokeStyle="#CFDDF2";g.lineWidth=2;g.stroke()});
+  // 見出し
+  const d=new Date(),ds=d.getFullYear()+"."+(d.getMonth()+1)+"."+d.getDate();
+  g.textAlign="left";g.textBaseline="alphabetic";
+  g.fillStyle=NAVY;g.font="700 46px "+F;g.fillText("保健テスト 予想問題",170,180);
+  g.fillStyle=SUB;g.font="500 30px "+F;g.fillText(ds+"　第"+S.rounds+"回",170,240);
+  // ニックネーム
+  const nm=(S.nick||"ゲスト")+"さん";
+  let fs=76;g.font="700 "+fs+"px "+F;
+  while(g.measureText(nm).width>800&&fs>36){fs-=4;g.font="700 "+fs+"px "+F}
+  g.fillStyle=NAVY;g.fillText(nm,170,360);
+  // 点数
+  const p=pct(roundRight,roundSize);
+  const s1=String(roundRight),s2="/"+roundSize;
+  g.font="700 220px "+F;const w1=g.measureText(s1).width;
+  g.font="700 90px "+F;const w2=g.measureText(s2).width;
+  const x0=620-(w1+w2)/2;
+  g.fillStyle=BLUE;g.font="700 220px "+F;g.fillText(s1,x0,700);
+  g.fillStyle=SUB;g.font="700 90px "+F;g.fillText(s2,x0+w1+4,700);
+  penCircle(g,620,610,350,205,RED);
+  g.textAlign="center";
+  g.fillStyle=NAVY;g.font="700 60px "+F;g.fillText("正解率 "+p+"％",620,890);
+  // 赤ペンのコメント
+  const cm=p>=90?"たいへんよくできました！":p>=70?"よくできました！":p>=50?"あと少し！":"ここからのびる！";
+  g.save();g.translate(640,958);g.rotate(-0.05);g.fillStyle=RED;g.font="700 50px "+F;g.fillText(cm,0,0);g.restore();
+  // 単元ごと
+  g.textAlign="left";g.fillStyle=SUB;g.font="500 28px "+F;g.fillText("単元ごとの正解（1回目）",170,1010);
+  const ts=Object.keys(roundTopics),n=Math.max(ts.length,1),rh=Math.min(44,Math.floor(250/n)),f2=Math.round(rh*0.58);
+  ts.forEach((t,i)=>{
+    const y=1030+i*rh+rh*0.72,v=roundTopics[t],r=v.r/v.t;
+    g.fillStyle=NAVY;g.font="500 "+f2+"px "+F;g.textAlign="left";g.fillText(t,170,y);
+    g.fillStyle="#DCE6F7";rr(g,440,y-f2*0.8,420,f2*0.7,8);
+    g.fillStyle=r>=0.8?"#1B8A57":r>=0.5?BLUE:RED;rr(g,440,y-f2*0.8,Math.max(8,420*r),f2*0.7,8);
+    g.fillStyle=SUB;g.textAlign="right";g.fillText(v.r+"/"+v.t,980,y);
+  });
+  // フッター
+  g.textAlign="left";g.fillStyle=SUB;g.font="500 28px "+F;
+  g.fillText("累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）",170,1320);
+  return await new Promise(r=>c.toBlob(r,"image/png"));
+}
+async function shareImage(){
+  $("msg").textContent="画像を作っています…";
+  let blob;
+  try{blob=await makeImage();if(!blob)throw 0}catch(e){$("msg").textContent="画像を作れませんでした。";return}
+  const name="hoken-score.png",file=new File([blob],name,{type:"image/png"});
+  const url=URL.createObjectURL(blob),img=$("shareImg");
+  img.src=url;img.classList.remove("hide");
+  $("msg").textContent="画像ができました。スマホは画像を長押しでも保存できます。";
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+
 async function share(){
-  const t="保健テスト予想問題 第"+S.rounds+"回 "+roundRight+"/"+roundSize+"問（"+pct(roundRight,roundSize)+"％）｜累計 "+S.first+"/"+S.total+"問（"+pct(S.first,S.total)+"％）";
+  const t=S.nick+"：保健テスト予想問題 第"+S.rounds+"回 "+roundRight+"/"+roundSize+"問（"+pct(roundRight,roundSize)+"％）｜累計 "+S.first+"/"+S.total+"問（"+pct(S.first,S.total)+"％）";
   try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(t);$("msg").textContent="スコアをコピーしました。友達に送ろう！"}
   catch(e){prompt("コピーして友達に送ってね",t)}
 }
 function reset(){
   if(!confirm("これまでの記録を消して、最初からやり直しますか？"))return;
-  S={seen:[],first:0,total:0,rounds:0};save();renderHome();show("home");
+  S={seen:[],first:0,total:0,rounds:0,uid:S.uid,nick:S.nick};save();submitScore();renderHome();show("home");
 }
 
-$("start").onclick=()=>{if(!sel.size){alert("単元を1つ以上選んでください");return}startRound()};
+$("start").onclick=()=>{
+  if(!S.nick){alert("ニックネームを入れてください");$("nick").focus();return}
+  if(!sel.size){alert("単元を1つ以上選んでください");return}
+  startRound();
+};
+$("nick").value=S.nick;
+$("nick").oninput=e=>{S.nick=e.target.value.trim().slice(0,12);save()};
+let rankFrom="home";
+async function submitScore(){
+  if(!API_URL||!S.nick)return;
+  try{await fetch(API_URL,{method:"POST",body:JSON.stringify({uid:S.uid,name:S.nick,first:S.first,total:S.total,rounds:S.rounds})})}catch(e){}
+}
+async function openRank(from){
+  rankFrom=from;show("rank");
+  const box=$("rankList"),st=$("rankMsg");box.innerHTML="";
+  if(!API_URL){st.textContent="ランキングはまだ設定されていません。";return}
+  st.textContent="読み込み中…";
+  await submitScore();
+  try{
+    const d=await (await fetch(API_URL+"?action=list&uid="+encodeURIComponent(S.uid))).json();
+    const rows=d.filter(x=>x.total>0).sort((a,b)=>b.first-a.first||pct(b.first,b.total)-pct(a.first,a.total)).slice(0,30);
+    st.textContent=rows.length?"1回目で正解した数が多い順（上位30人）":"まだ記録がありません。";
+    rows.forEach((x,i)=>{
+      const li=document.createElement("li");if(x.mine)li.className="mine";
+      const a=document.createElement("span");a.textContent=(i+1)+"位";
+      const b=document.createElement("span");b.textContent=x.name;
+      const c=document.createElement("span");c.textContent=x.first+"問";
+      const n=document.createElement("span");n.className="n";n.textContent="正解率 "+pct(x.first,x.total)+"％（"+x.total+"問中）　第"+x.rounds+"回まで";
+      li.append(a,b,c,n);box.appendChild(li);
+    });
+  }catch(e){st.textContent="読み込めませんでした。あとでもう一度ためしてね。"}
+}
+$("rankHome").onclick=()=>openRank("home");
+$("rankBack").onclick=()=>show(rankFrom);
 $("resetHome").onclick=reset;
 renderHome();
 </script>
