@@ -42,10 +42,6 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
 .hide{display:none}
 .nick{display:block;margin:0 0 16px;font-size:14px;color:var(--sub)}
 .nick input{display:block;margin-top:4px;width:100%;max-width:320px;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-.rank{margin:0;padding:0;list-style:none}
-.rank li{display:grid;grid-template-columns:3em 1fr auto;gap:8px;align-items:baseline;padding:10px 12px;border-top:1px solid var(--line)}
-.rank li.mine{background:var(--okbg);border-radius:10px;font-weight:700}
-.rank .n{color:var(--sub);font-size:13px;grid-column:2/4}
 .sub{color:var(--sub);margin:0 0 16px;font-size:15px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -55,7 +51,7 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
 <section id="home">
   <h1>保健テスト 予想問題</h1>
   <p class="lead">新しい問題 → まちがいを全部なおす → 次の新しい問題、の順で進みます。</p>
-  <label class="nick">ニックネーム（ランキングに表示されます）<input id="nick" maxlength="12" autocomplete="nickname" placeholder="12文字まで"></label>
+  <label class="nick">ニックネーム（結果の画像に表示されます）<input id="nick" maxlength="12" autocomplete="nickname" placeholder="12文字まで"></label>
   <div class="chips" id="chips"></div>
   <div class="row">
     <label>1回の問題数
@@ -64,7 +60,7 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
     <button class="btn" id="start">スタート</button>
   </div>
   <p class="lead" id="total"></p>
-  <div class="row"><button class="btn sec" id="rankHome">ランキングを見る</button><button class="btn sec" id="resetHome">最初からやり直す</button></div>
+  <div class="row"><button class="btn sec" id="resetHome">最初からやり直す</button></div>
 </section>
 
 <section id="quiz" class="hide">
@@ -89,12 +85,6 @@ select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--l
     <img id="shareImg" class="hide" alt="結果の画像" style="max-width:100%;border-radius:12px;margin:0 0 12px">
     <ul class="wrong" id="wrongList"></ul>
   </div>
-</section>
-<section id="rank" class="hide">
-  <h1>ランキング</h1>
-  <p class="lead" id="rankMsg" role="status"></p>
-  <div class="card" style="padding:8px"><ol class="rank" id="rankList"></ol></div>
-  <div class="row" style="margin-top:16px"><button class="btn sec" id="rankBack">もどる</button></div>
 </section>
 </main>
 
@@ -227,8 +217,6 @@ const Q=[
 const $=id=>document.getElementById(id);
 const topics=[...new Set(Q.map(q=>q[0]))];
 const KEY="hoken-quiz-v2";
-// ランキングを使うときは、ここに Apps Script のウェブアプリURLを入れる
-const API_URL="";
 let S={seen:[],first:0,total:0,rounds:0,uid:"",nick:""};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.seen))S=Object.assign(S,r)}catch(e){}
 if(!S.uid)S.uid="u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
@@ -239,7 +227,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const mk=i=>({i,order:shuffle([0,1,2,3])});
 const rem=()=>Q.map((_,i)=>i).filter(i=>sel.has(Q[i][0])&&!S.seen.includes(i));
 const pct=(a,b)=>b?Math.round(a/b*100):0;
-function show(id){["home","quiz","result","rank"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
+function show(id){["home","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
 
 function renderHome(){
   const box=$("chips");box.innerHTML="";
@@ -312,18 +300,16 @@ function setResult(title,score,comment,sub,buttons,list){
   show("result");
 }
 function showMid(){
-  submitScore();
   setResult("第"+S.rounds+"回　1回目の結果",roundRight+" / "+roundSize+"（"+pct(roundRight,roundSize)+"％）",
     "まちがえた"+wrongSet.length+"問を全部なおせたら、新しい問題に進めます。",
     "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）",
     [["まちがえた問題をなおす",startFix]],wrongSet);
 }
 function showDone(){
-  submitScore();
   const left=rem().length,p=pct(roundRight,roundSize);
   const btns=[];
   if(left)btns.push(["新しい問題へ",startRound]);
-  btns.push(["画像で保存・シェア",shareImage],["ランキング",()=>openRank("result"),true],["文字でシェア",share,true],["単元を選ぶ",()=>{renderHome();show("home")},true],["最初からやり直す",reset,true]);
+  btns.push(["画像で保存・シェア",shareImage],["文字でシェア",share,true],["単元を選ぶ",()=>{renderHome();show("home")},true],["最初からやり直す",reset,true]);
   setResult(left?"第"+S.rounds+"回　クリア！":"全問クリア！",roundRight+" / "+roundSize+"（"+p+"％）",
     wrongSet.length?"まちがいを全部なおせました。（点数は1回目の結果です）":"ぜんぶ1回で正解。すごい！",
     "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）　未出題 "+left+"問",btns);
@@ -413,7 +399,7 @@ async function share(){
 }
 function reset(){
   if(!confirm("これまでの記録を消して、最初からやり直しますか？"))return;
-  S={seen:[],first:0,total:0,rounds:0,uid:S.uid,nick:S.nick};save();submitScore();renderHome();show("home");
+  S={seen:[],first:0,total:0,rounds:0,uid:S.uid,nick:S.nick};save();renderHome();show("home");
 }
 
 $("start").onclick=()=>{
@@ -423,33 +409,7 @@ $("start").onclick=()=>{
 };
 $("nick").value=S.nick;
 $("nick").oninput=e=>{S.nick=e.target.value.trim().slice(0,12);save()};
-let rankFrom="home";
-async function submitScore(){
-  if(!API_URL||!S.nick)return;
-  try{await fetch(API_URL,{method:"POST",body:JSON.stringify({uid:S.uid,name:S.nick,first:S.first,total:S.total,rounds:S.rounds})})}catch(e){}
-}
-async function openRank(from){
-  rankFrom=from;show("rank");
-  const box=$("rankList"),st=$("rankMsg");box.innerHTML="";
-  if(!API_URL){st.textContent="ランキングはまだ設定されていません。";return}
-  st.textContent="読み込み中…";
-  await submitScore();
-  try{
-    const d=await (await fetch(API_URL+"?action=list&uid="+encodeURIComponent(S.uid))).json();
-    const rows=d.filter(x=>x.total>0).sort((a,b)=>b.first-a.first||pct(b.first,b.total)-pct(a.first,a.total)).slice(0,30);
-    st.textContent=rows.length?"1回目で正解した数が多い順（上位30人）":"まだ記録がありません。";
-    rows.forEach((x,i)=>{
-      const li=document.createElement("li");if(x.mine)li.className="mine";
-      const a=document.createElement("span");a.textContent=(i+1)+"位";
-      const b=document.createElement("span");b.textContent=x.name;
-      const c=document.createElement("span");c.textContent=x.first+"問";
-      const n=document.createElement("span");n.className="n";n.textContent="正解率 "+pct(x.first,x.total)+"％（"+x.total+"問中）　第"+x.rounds+"回まで";
-      li.append(a,b,c,n);box.appendChild(li);
-    });
-  }catch(e){st.textContent="読み込めませんでした。あとでもう一度ためしてね。"}
-}
-$("rankHome").onclick=()=>openRank("home");
-$("rankBack").onclick=()=>show(rankFrom);
+
 $("resetHome").onclick=reset;
 renderHome();
 </script>
