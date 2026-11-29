@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="先生が発表した保健テストの試験範囲に合わせた予想問題。間違えた問題を直してから次へ進みます。">
+<title>保健テスト 予想問題・試験範囲対応版</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EEF3F9;--card:#fff;--ink:#1B2A4A;--sub:#5B6880;--line:#CBD6E6;--accent:#2B5BD7;--ok:#1B8A57;--okbg:#E3F5EC;--ng:#D6334A;--ngbg:#FDE8EB;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1626;--card:#18223A;--ink:#E8EEFB;--sub:#9AA9C6;--line:#2C3A5A;--accent:#7FA2FF;--ok:#5FD39A;--okbg:#12342A;--ng:#FF7389;--ngbg:#3A1822}}
+:root[data-theme="dark"]{--bg:#0F1626;--card:#18223A;--ink:#E8EEFB;--sub:#9AA9C6;--line:#2C3A5A;--accent:#7FA2FF;--ok:#5FD39A;--okbg:#12342A;--ng:#FF7389;--ngbg:#3A1822}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;line-height:1.7;font-size:16px}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:8px 0 4px;letter-spacing:.02em}
+.lead{color:var(--sub);margin:0 0 20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+.chip:focus-visible,.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+select{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.meta{display:flex;justify-content:space-between;color:var(--sub);font-size:14px;margin-bottom:14px}
+.q{font-size:19px;font-weight:700;margin:0 0 16px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin-bottom:10px;font:inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.ng{border-color:var(--ng);background:var(--ngbg)}
+.opt:disabled{cursor:default}
+.exp{margin-top:6px;padding:12px 14px;border-left:5px solid var(--ok);background:var(--okbg);border-radius:8px;font-size:15px}
+.exp.bad{border-color:var(--ng);background:var(--ngbg)}
+.score{font-size:48px;font-weight:700;margin:4px 0}
+.wrong{margin:0;padding:0;list-style:none}
+.wrong li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.wrong b{color:var(--ng)}
+.hide{display:none}
+.nick{display:block;margin:0 0 16px;font-size:14px;color:var(--sub)}
+.nick input{display:block;margin-top:4px;width:100%;max-width:320px;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.sub{color:var(--sub);margin:0 0 16px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <h1>保健テスト 予想問題</h1>
+  <p class="lead">先生発表の試験範囲に対応した全77問。新しい問題 → まちがいを全部なおす → 次の新しい問題、の順で進みます。</p>
+  <label class="nick">ニックネーム（結果の画像に表示されます）<input id="nick" maxlength="12" autocomplete="nickname" placeholder="12文字まで"></label>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <label>1回の問題数
+      <select id="count"><option value="10">10問</option><option value="20">20問</option><option value="30">30問</option><option value="50" selected>50問</option><option value="70">70問</option><option value="77">全77問</option></select>
+    </label>
+    <button class="btn" id="start">スタート</button>
+  </div>
+  <p class="lead" id="total"></p>
+  <div class="row"><button class="btn sec" id="resetHome">最初からやり直す</button></div>
+</section>
+
+<section id="quiz" class="hide">
+  <div class="bar"><i id="prog"></i></div>
+  <div class="meta"><span id="topic"></span><span id="num"></span></div>
+  <div class="card">
+    <p class="q" id="qtext"></p>
+    <div id="opts"></div>
+    <div id="exp" class="exp hide"></div>
+    <div class="row" style="margin:16px 0 0"><button class="btn hide" id="next">次へ</button></div>
+  </div>
+</section>
+
+<section id="result" class="hide">
+  <div class="card">
+    <p class="lead" style="margin:0" id="rTitle"></p>
+    <p class="score" id="score"></p>
+    <p id="comment" style="margin:0 0 6px"></p>
+    <p class="sub" id="sub"></p>
+    <div class="row" id="actions"></div>
+    <p class="lead" id="msg" role="status"></p>
+    <img id="shareImg" class="hide" alt="結果の画像" style="max-width:100%;border-radius:12px;margin:0 0 12px">
+    <ul class="wrong" id="wrongList"></ul>
+  </div>
+</section>
+</main>
+
+<script>
+// [単元, 問題, [正解, 誤答1, 誤答2, 誤答3], 解説]
+const Q=
+[["応急手当","応急手当の主な意義として正しいものは？",["悪化を防ぎ、苦痛や不安を和らげ、回復を助ける","病気を完全に治す","医師の治療を必要なくする","必ず意識を回復させる"],"応急手当は医師の治療までの間、状態の悪化を防ぎ、苦痛や不安を和らげ、回復を助けます。"],["応急手当","傷病者を発見したとき、最初に行うことは？",["自分と周囲の安全確認","すぐに傷病者を動かす","水を飲ませる","胸骨圧迫を始める"],"まず現場が安全か確認します。自分が危険にさらされないことが大切です。"],["応急手当","安全を確認した後、傷病者に行うことは？",["声をかけ、肩を軽くたたいて反応を確認する","強く揺さぶる","顔に水をかける","すぐに立たせる"],"「大丈夫ですか」などと声をかけ、肩を軽くたたいて反応を確認します。"],["応急手当","反応がない場合、周囲の人に協力を求めて依頼することは？",["119番通報とAEDの手配","飲み物を持ってくること","その場を離れること","傷病者を歩かせること"],"協力者に119番通報とAEDの手配を依頼します。"],["応急手当","普段どおりの呼吸があるか確認する時間は？",["10秒以内","30秒","1分","2分"],"胸や腹の動きを見て、普段どおりの呼吸があるか10秒以内で確認します。"],["応急手当","しゃくりあげるような不規則な呼吸（死戦期呼吸）が見られる場合は？",["普段どおりの呼吸ではないと判断する","正常な呼吸として様子を見る","水を飲ませる","歩かせる"],"死戦期呼吸は普段どおりの呼吸ではありません。呼吸がない場合と同様に対応します。"],["応急手当","救命の連鎖の正しい順番は？",["心停止の予防→早期認識と通報→一次救命処置→二次救命処置","通報→予防→二次救命処置→一次救命処置","一次救命処置→通報→予防→二次救命処置","二次救命処置→予防→通報→一次救命処置"],"救命の連鎖は4つの輪が順につながることが大切です。"],["応急手当","救命の連鎖で、心肺蘇生やAEDを含むものは？",["一次救命処置","二次救命処置","心停止の予防","病院での集中治療だけ"],"一次救命処置には胸骨圧迫などの心肺蘇生とAEDが含まれます。"],["応急手当","その場に居合わせて応急手当を行う人を何という？",["バイスタンダー","患者","医療事務員","観察者"],"バイスタンダーは、救急現場に居合わせた人のことです。"],["AED","AEDの正式名称は？",["自動体外式除細動器","自動体内式除細動器","自動体外式心臓マッサージ器","自動体外式人工呼吸器"],"AEDはAutomated External Defibrillatorの略です。"],["AED","AEDが電気ショックの対象とする代表的な状態は？",["心室細動","単なる発熱","骨折","低血糖"],"心室細動は心臓が小刻みに震えて血液を送り出せない状態です。AEDは心電図を解析して必要な場合に電気ショックを指示します。"],["AED","AEDを使うとき、最初にすることは？",["電源を入れ、音声メッセージに従う","電極パッドをはがす","電源を入れずにショックボタンを押す","傷病者を立たせる"],"AEDの電源を入れ、音声メッセージの指示に従います。"],["AED","AEDの電極パッドを貼る位置として正しいものは？",["右胸上部と左わき腹","両肩","お腹の中央と背中の下","首と太もも"],"一般的には右胸の上部と左わきの下あたりに貼ります。"],["AED","AEDが心電図を解析しているとき、周囲の人はどうする？",["傷病者に触れない","胸骨圧迫を続けながら触れる","傷病者を起こす","パッドを外す"],"解析中は正しく解析できるよう、誰も傷病者に触れないようにします。"],["AED","電気ショックの後に行うことは？",["すぐに胸骨圧迫を再開する","AEDの電源を切る","パッドを外して待つ","傷病者に水を飲ませる"],"電気ショックの後は、AEDの音声指示に従って胸骨圧迫を再開します。"],["AED","同志社中高のAED設置場所として、元の教材に挙げられている場所は？",["保健室","音楽室","図書室","理科室"],"教材には保健室のほか、中央門衛所・高校校舎入口・高校体育館入口が挙げられています。"],["AED","同志社中高のAED設置場所として、元の教材に挙げられている場所は？",["中央門衛所","図書室","家庭科室","中学美術室"],"中央門衛所も教材に記載されている設置場所です。"],["AED","同志社中高のAED設置場所として、元の教材に挙げられている場所は？",["高校校舎入口","音楽室","食堂の厨房","理科準備室"],"高校校舎入口も教材に記載されています。"],["AED","同志社中高のAED設置場所として、元の教材に挙げられている場所は？",["高校体育館入口","図書室","中学昇降口","グラウンド中央"],"高校体育館入口も教材に記載されています。"],["栄養とエネルギー","基礎代謝量とは何を表す？",["呼吸や体温調節など、生命を維持するために必要なエネルギー量","運動だけで消費するエネルギー量","食事からとる水分量","睡眠中だけに使うエネルギー量"],"基礎代謝量は、生命維持に最低限必要なエネルギー量です。"],["栄養とエネルギー","基礎代謝量を求める式は？",["基礎代謝基準値×体重","体重÷基礎代謝基準値","身長×体重","身体活動指数＋体重"],"基礎代謝量は、基礎代謝基準値に体重をかけて求めます。"],["栄養とエネルギー","エネルギー必要量を求める式として、授業教材に示されているものは？",["基礎代謝量×身体活動指数＋エネルギー蓄積量","基礎代謝量＋体重","体重×身長","身体活動指数÷基礎代謝量"],"まず基礎代謝量を求め、それに身体活動指数をかけ、エネルギー蓄積量を加えます。"],["栄養とエネルギー","身体活動レベル2（ふつう）の身体活動指数は？",["1.70","1.50","1.90","2.10"],"教材ではレベル1が1.50、レベル2が1.70、レベル3が1.90です。"],["栄養とエネルギー","身体活動レベル1（低い）に当てはまる生活は？",["体育以外はあまり運動せず、家では座って過ごすことが多い","毎日2時間以上運動する","運動部で週3〜4回活動する","常に立ち仕事をしている"],"教材では、体育以外にあまり運動しない生活をレベル1としています。"],["栄養とエネルギー","14歳男子、体重52kg、基礎代謝基準値31.0、身体活動指数1.70、エネルギー蓄積量20kcalのとき、エネルギー必要量は？",["約2760kcal/日","約1612kcal/日","約2345kcal/日","約3150kcal/日"],"31.0×52＝1612。1612×1.70＋20＝2750.4なので、教材の選択肢では約2760kcal/日です。"],["栄養とエネルギー","成長期のエネルギー蓄積量として教材に示されている組み合わせは？",["男性20kcal/日・女性25kcal/日","男性25kcal/日・女性20kcal/日","男女とも0kcal/日","男女とも50kcal/日"],"教材では男性20kcal/日、女性25kcal/日とされています。"],["栄養とエネルギー","摂取エネルギーが消費エネルギーより多い状態が続くと、どうなりやすい？",["体脂肪が増え、肥満につながる","必ず体重が減る","基礎代謝がゼロになる","骨が伸びなくなる"],"エネルギーの摂取と消費のバランスが崩れ、摂取が多い状態が続くと体脂肪が増えやすくなります。"],["五大栄養素","五大栄養素の正しい組み合わせは？",["炭水化物・脂質・たんぱく質・ビタミン・ミネラル","糖質・水・塩分・食物繊維・脂肪","炭水化物・水・酸素・食物繊維・鉄","脂質・水・食塩・ビタミン・酵素"],"31.0×52＝1612。1612×1.70＋20＝2760.4なので、約2760kcal/日です。"],["五大栄養素","主に体を動かすエネルギーになる栄養素の組み合わせは？",["炭水化物・脂質・たんぱく質","ビタミン・ミネラル","水・食物繊維","ビタミン・水"],"炭水化物・脂質・たんぱく質はエネルギー源にもなります。"],["五大栄養素","体をつくる材料となる栄養素の組み合わせは？",["たんぱく質・脂質・ミネラル","炭水化物・ビタミン","ビタミン・水","炭水化物・食物繊維"],"たんぱく質・脂質・ミネラルは体をつくる働きに関わります。"],["五大栄養素","体の調子を整える働きが中心の栄養素は？",["ビタミン・ミネラル","炭水化物・脂質","たんぱく質・炭水化物","脂質・たんぱく質"],"ビタミンとミネラルは体の調子を整え、代謝などを助けます。"],["五大栄養素","炭水化物は何と何からできている？",["糖質と食物繊維","脂質とたんぱく質","ビタミンとミネラル","水と塩分"],"炭水化物は糖質と食物繊維を合わせたものです。"],["五大栄養素","筋肉・皮膚・内臓・髪・爪などの材料になる栄養素は？",["たんぱく質","炭水化物","ビタミンC","ナトリウム"],"肉、魚、卵、大豆製品、乳製品などに多く含まれます。"],["五大栄養素","炭水化物の2倍以上のエネルギーを生み出し、体に蓄えられる栄養素は？",["脂質","ビタミン","ミネラル","食物繊維"],"脂質は効率のよいエネルギー源で、体脂肪として蓄えられます。"],["五大栄養素","脳や体を動かすための重要なエネルギー源となる栄養素は？",["炭水化物","ビタミンD","鉄","カルシウム"],"炭水化物は消化されてブドウ糖などになり、エネルギー源になります。"],["五大栄養素","ビタミンB1を多く含む食品は？",["豚肉・うなぎ・玄米","レバー・にんじん","ピーマン・キウイ","牛乳・小魚"],"ビタミンB1は炭水化物をエネルギーに変える働きを助けます。"],["五大栄養素","ビタミンB2を多く含む食品は？",["レバー・卵・乳製品","豚肉・玄米だけ","キウイ・ピーマンだけ","小魚・海藻だけ"],"ビタミンB2は脂質の代謝を助けます。"],["五大栄養素","ビタミンCを多く含む食品は？",["ピーマン・ブロッコリー・キウイ","豚肉・うなぎ","丸干しいわし・鮭","レバー・ひじき"],"ビタミンCは免疫機能や皮膚などの健康に関わります。"],["五大栄養素","ビタミンDを多く含む食品は？",["丸干しいわし・鮭・きのこ類","レバー・にんじん","ピーマン・いちご","豚肉・大豆"],"ビタミンDはカルシウムの吸収を助け、日光を浴びると皮膚でもつくられます。"],["五大栄養素","ビタミンAが不足すると起こりやすいことは？",["暗いところで見えにくくなる","味がわからなくなる","貧血になる","足がつりやすくなる"],"ビタミンAは目の働きや皮膚などの健康に関わります。"],["五大栄養素","鉄を多く含む食品の組み合わせは？",["レバー・ひじき・納豆","牛乳・小魚・小松菜","豚肉・うなぎ・玄米","ピーマン・キウイ"],"鉄はヘモグロビンの材料になり、不足すると貧血につながります。"],["五大栄養素","カルシウムを多く含む食品は？",["牛乳・乳製品・小魚・小松菜","豚肉・うなぎ・玄米","キウイ・ピーマン","レバー・ひじきだけ"],"カルシウムは骨や歯の材料になり、筋肉の働きにも関わります。"],["五大栄養素","亜鉛が不足したときに起こりやすいことは？",["味覚に影響が出る","暗いところで見えにくくなる","骨が必ず折れる","睡眠時間が長くなる"],"亜鉛は味を感じる働きなどに関わります。"],["清涼飲料水","清涼飲料水に含まれる糖質の量を調べるとき、まず見る場所は？",["栄養成分表示の「炭水化物」","原材料名の先頭の色","賞味期限","容器の容量だけ"],"砂糖の量を知る手がかりとして、栄養成分表示の炭水化物（または糖類）の量を確認します。"],["清涼飲料水","栄養成分表示が「炭水化物 9g／100mL」で、内容量が500mLの場合、炭水化物は合計何g？",["45g","9g","18g","90g"],"100mLあたり9gなので、500mLでは9×5＝45gです。"],["清涼飲料水","栄養成分表示を読むとき、表示の基準量として確認する必要があるものは？",["100mLあたりか、1本あたりか","製造工場の住所","賞味期限の日付だけ","容器の色"],"100mLあたりの表示か、1本・1食あたりの表示かを確認してから計算します。"],["疲労","運動などによって筋肉に起こる疲労は？",["肉体的疲労","精神的疲労","環境的疲労","社会的疲労"],"運動や作業による筋肉の疲れは肉体的疲労です。"],["疲労","ストレスや緊張が続いたときに起こりやすい疲労は？",["精神的疲労","肉体的疲労","骨格的疲労","消化的疲労"],"精神的疲労では、イライラや気分の落ち込み、考えがまとまらないなどが起こることがあります。"],["疲労","疲労がたまると脳内などに蓄積し、眠気に関係する物質は？",["アデノシン","メラトニン","インスリン","ヘモグロビン"],"アデノシンは疲労や眠気に関係する物質として教材に出ています。"],["疲労","軽い運動などで血行を促し、疲労回復を図る積極的休養は？",["アクティブレスト","夜ふかし","絶食","長時間の画面視聴"],"ストレッチやゆっくりしたジョギングなどがアクティブレストです。"],["疲労","疲労回復のための食事で大切なことは？",["栄養バランスを整え、ビタミンB1なども意識する","同じ食品だけを食べる","食事を抜く","甘い飲み物だけを飲む"],"栄養バランスのよい食事が大切です。教材ではビタミンB1も扱っています。"],["睡眠","睡眠の主な役割として正しいものは？",["心身のメンテナンスや記憶の整理・定着","体を疲れさせること","学習した内容を消すこと","体温を一日中上げること"],"睡眠中には体と心のメンテナンス、成長ホルモンの分泌、記憶の整理・定着などが行われます。"],["睡眠","浅い眠りで、夢を見ることが多い睡眠は？",["レム睡眠","ノンレム睡眠","覚醒","仮眠"],"レム睡眠では急速眼球運動が見られ、夢を見ることがあります。"],["睡眠","深い眠りで、脳を休ませる働きが大きい睡眠は？",["ノンレム睡眠","レム睡眠","覚醒","金縛り"],"ノンレム睡眠は深い眠りで、脳が休息します。"],["睡眠","睡眠ホルモンと呼ばれるものは？",["メラトニン","セロトニン","インスリン","アデノシン"],"メラトニンは夜に分泌が増え、眠気を促します。"],["睡眠","朝に光を浴びることで分泌が促され、夜のメラトニン分泌にもつながる物質は？",["セロトニン","インスリン","ヘモグロビン","カルシウム"],"朝の光を浴びるとセロトニンの分泌が促され、体内時計を整える助けになります。"],["睡眠","夜にスマホなどのブルーライトを浴びるとどうなりやすい？",["メラトニンの分泌が抑えられ、眠りにくくなる","メラトニンが増えてすぐ眠くなる","体内時計が必ず早まる","疲労が完全になくなる"],"夜の強い光はメラトニンの分泌を抑え、脳を覚醒させることがあります。"],["睡眠","休日に平日より大幅に遅く起きることで、平日との生活リズムにずれが生じることを何という？",["ソーシャルジェットラグ","アクティブレスト","ストレートネック","ドライアイ"],"社会的時差ぼけとも呼ばれ、月曜日などにすっきり起きられない原因になります。"],["睡眠","睡眠の質を高めるために適切な習慣は？",["毎日なるべく同じ時刻に起き、朝の光を浴びる","休日は昼過ぎまで寝る","寝る直前まで強い光の画面を見る","毎晩寝る時刻を大きく変える"],"起床時刻を整え、朝の光を浴びることが体内時計を整える助けになります。"],["スマホ・ストレートネック","画面を長時間見続けることで起こりやすい目の症状は？",["ドライアイ","骨折","虫歯","貧血"],"画面を見ているとまばたきが減り、目が乾きやすくなります。"],["スマホ・ストレートネック","近くを見続けるときに働く目の筋肉は？",["毛様体筋","大腿四頭筋","僧帽筋","心筋"],"毛様体筋は水晶体の厚さを調節してピントを合わせます。"],["スマホ・ストレートネック","20-20-20ルールの内容は？",["20分ごとに約6m先を20秒見る","20秒ごとに20m先を6分見る","20分ごとに画面を20分見る","2時間ごとに20秒目を閉じる"],"20フィート（約6m）先を20秒見ることで目を休めます。"],["スマホ・ストレートネック","スマホを長時間近くで見続けることで起こることがある症状は？",["スマホ急性内斜視","骨粗しょう症","歯周病","狭心症"],"近距離で画面を見続けることが、急性内斜視の一因になる場合があります。"],["スマホ・ストレートネック","画面を見るときの目への負担を減らす方法として適切なのは？",["部屋と画面の明るさの差を小さくし、適度に休憩する","暗い部屋で画面だけを明るくする","画面を顔に近づける","休憩せず見続ける"],"画面と周囲の明るさの差を小さくし、距離や姿勢を調整して休憩します。"],["スマホ・ストレートネック","首の骨（頸椎）が本来持つ形は？",["ゆるやかな前向きのカーブ","完全な直線","後ろ向きの鋭い折れ曲がり","円形"],"頸椎はゆるやかなカーブで頭を支えています。"],["スマホ・ストレートネック","ストレートネックとはどのような状態？",["首の自然なカーブが失われ、まっすぐに近くなる状態","背骨全体が短くなる状態","肩の骨がなくなる状態","首の筋肉がすべてなくなる状態"],"うつむいた姿勢を続けることなどが首への負担につながります。"],["スマホ・ストレートネック","スマホを見るときの首への負担を減らす姿勢は？",["画面をできるだけ目の高さに近づけ、うつむき続けない","ひざの上で画面を見続ける","首を深く曲げる","寝転んで首をねじる"],"画面を目の高さに近づけ、同じ姿勢を続けないことが大切です。"],["生活習慣病","生活習慣病の発症や進行に関係するものは？",["食事・運動・休養・睡眠・喫煙・飲酒など","天気だけ","血液型だけ","身長だけ"],"生活習慣が発症や進行に関わる病気を生活習慣病といいます。"],["生活習慣病","血管が硬くなり、血液が流れにくくなる状態は？",["動脈硬化","ドライアイ","ストレートネック","貧血"],"動脈硬化が進むと、血管が狭くなったり詰まったり、破れたりする危険が高まります。"],["生活習慣病","心筋梗塞とはどのような病気？",["心臓の筋肉に血液が届かず、心筋の一部が壊死する病気","脳の血管が破れる病気","血糖値が低くなる病気","肺に空気が入らなくなる病気"],"冠動脈が詰まり、心筋が酸素不足になって壊死します。"],["生活習慣病","狭心症と心筋梗塞の違いとして正しいものは？",["狭心症は一時的な酸素不足、心筋梗塞は心筋が壊死する","狭心症は脳の病気、心筋梗塞は肺の病気","どちらも歯の病気","違いはない"],"教材では狭心症と心筋梗塞の違いとして、心筋が壊死するかどうかを扱っています。"],["生活習慣病","脳卒中のうち、脳の血管が破れて出血するものは？",["脳出血","脳梗塞","心筋梗塞","狭心症"],"脳出血は血管が破れるタイプです。"],["生活習慣病","脳卒中のうち、脳の血管が詰まるものは？",["脳梗塞","脳出血","心筋梗塞","狭心症"],"脳梗塞は血管が詰まり、脳細胞に血液が届かなくなるタイプです。"],["生活習慣病","糖尿病とはどのような状態？",["血液中のブドウ糖が多い高血糖の状態が続く","血液中の酸素が多い状態","尿に脂肪が多く出る状態","血圧が必ず低くなる状態"],"血液中のブドウ糖が多い状態（高血糖）が続く病気です。"],["生活習慣病","糖尿病の三大合併症の組み合わせは？",["網膜症・腎症・神経障害","心筋梗塞・骨折・虫歯","脳出血・肺炎・近視","歯周病・COPD・ドライアイ"],"糖尿病の三大合併症は網膜症、腎症、神経障害です。"],["生活習慣病","COPD（慢性閉塞性肺疾患）の主な原因として教材で扱われているものは？",["喫煙","睡眠不足だけ","水の飲みすぎ","近視"],"COPDは慢性気管支炎や肺気腫などを含み、喫煙が大きな原因です。"],["生活習慣病","歯周病の予防に大切な生活習慣は？",["毎日の適切な歯みがきと口の中のケア","甘い飲み物を頻繁に飲む","歯を磨かない","痛みが出るまで放置する"],"歯周病は歯ぐきなどに関わる病気で、日々の口腔ケアが大切です。"]];
+
+const $=id=>document.getElementById(id);
+const topics=[...new Set(Q.map(q=>q[0]))];
+const KEY="hoken-quiz-v2";
+let S={seen:[],first:0,total:0,rounds:0,uid:"",nick:""};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.seen))S=Object.assign(S,r)}catch(e){}
+if(!S.uid)S.uid="u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let sel=new Set(topics),queue=[],phase="new",roundSize=0,roundRight=0,wrongSet=[],roundTopics={},fixTotal=0,fixed=0,locked=false,lastOk=true;
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mk=i=>({i,order:shuffle([0,1,2,3])});
+const rem=()=>Q.map((_,i)=>i).filter(i=>sel.has(Q[i][0])&&!S.seen.includes(i));
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function show(id){["home","quiz","result"].forEach(s=>$(s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
+
+function renderHome(){
+  const box=$("chips");box.innerHTML="";
+  const mkChip=(label,on,fn)=>{const b=document.createElement("button");b.className="chip";b.textContent=label;b.setAttribute("aria-pressed",on);b.onclick=fn;box.appendChild(b)};
+  mkChip("全部",sel.size===topics.length,()=>{sel=sel.size===topics.length?new Set():new Set(topics);renderHome()});
+  topics.forEach(t=>{
+    const left=Q.filter((q,i)=>q[0]===t&&!S.seen.includes(i)).length;
+    mkChip(t+"（残り"+left+"）",sel.has(t),()=>{sel.has(t)?sel.delete(t):sel.add(t);renderHome()});
+  });
+  $("total").textContent="累計 "+S.first+" / "+S.total+"問 正解（"+pct(S.first,S.total)+"％）　未出題 "+rem().length+"問";
+}
+
+function startRound(){
+  const pool=rem();
+  if(!pool.length){alert("選んだ単元の問題は全部出題しました。単元を変えるか、最初からやり直してください。");renderHome();show("home");return}
+  queue=shuffle(pool).slice(0,+$("count").value).map(mk);
+  roundSize=queue.length;roundRight=0;wrongSet=[];roundTopics={};phase="new";S.rounds++;save();
+  show("quiz");ask();
+}
+function startFix(){
+  phase="fix";queue=shuffle(wrongSet).map(mk);fixTotal=queue.length;fixed=0;
+  show("quiz");ask();
+}
+
+function ask(){
+  locked=false;
+  const {i,order}=queue[0],q=Q[i];
+  $("topic").textContent=(phase==="new"?"第"+S.rounds+"回　":"なおし　")+q[0];
+  $("num").textContent=phase==="new"?(roundSize-queue.length+1)+" / "+roundSize:"あと"+queue.length+"問";
+  $("prog").style.width=(phase==="new"?(roundSize-queue.length)/roundSize:fixed/fixTotal)*100+"%";
+  $("qtext").textContent=q[1];
+  $("exp").classList.add("hide");$("next").classList.add("hide");
+  const box=$("opts");box.innerHTML="";
+  order.forEach(k=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=q[2][k];
+    b.dataset.correct=k===0;b.onclick=()=>choose(b,k===0);box.appendChild(b);
+  });
+}
+
+function choose(btn,ok){
+  if(locked)return;locked=true;lastOk=ok;
+  const {i}=queue[0],q=Q[i];
+  document.querySelectorAll(".opt").forEach(o=>{o.disabled=true;if(o.dataset.correct==="true")o.classList.add("ok")});
+  if(!ok)btn.classList.add("ng");
+  if(phase==="new"){
+    if(!S.seen.includes(i))S.seen.push(i);
+    S.total++;
+    const tp=Q[i][0],rt=roundTopics[tp]||(roundTopics[tp]={r:0,t:0});rt.t++;if(ok)rt.r++;
+    if(ok){S.first++;roundRight++}else wrongSet.push(i);
+    save();
+  }else if(ok)fixed++;
+  const e=$("exp");e.className="exp"+(ok?"":" bad");
+  e.textContent=(ok?"正解！ ":(phase==="fix"?"もう一度出ます。 ":"ざんねん。 "))+q[3];
+  $("next").textContent="次へ";$("next").classList.remove("hide");$("next").focus();
+}
+
+$("next").onclick=()=>{
+  const item=queue.shift();
+  if(phase==="fix"&&!lastOk)queue.push(mk(item.i));
+  if(queue.length){ask();return}
+  if(phase==="new"&&wrongSet.length)showMid();else showDone();
+};
+
+function setResult(title,score,comment,sub,buttons,list){
+  $("rTitle").textContent=title;$("score").textContent=score;$("comment").textContent=comment;$("sub").textContent=sub;$("msg").textContent="";$("shareImg").classList.add("hide");
+  const a=$("actions");a.innerHTML="";
+  buttons.forEach(([label,fn,sec])=>{const b=document.createElement("button");b.className="btn"+(sec?" sec":"");b.textContent=label;b.onclick=fn;a.appendChild(b)});
+  const ul=$("wrongList");ul.innerHTML="";
+  (list||[]).forEach(i=>{const li=document.createElement("li");const b=document.createElement("b");b.textContent=Q[i][0]+"：";li.appendChild(b);li.appendChild(document.createTextNode(Q[i][1]+" → "+Q[i][2][0]));ul.appendChild(li)});
+  show("result");
+}
+function showMid(){
+  setResult("第"+S.rounds+"回　1回目の結果",roundRight+" / "+roundSize+"（"+pct(roundRight,roundSize)+"％）",
+    "まちがえた"+wrongSet.length+"問を全部なおせたら、新しい問題に進めます。",
+    "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）",
+    [["まちがえた問題をなおす",startFix]],wrongSet);
+}
+function showDone(){
+  const left=rem().length,p=pct(roundRight,roundSize);
+  const btns=[];
+  if(left)btns.push(["新しい問題へ",startRound]);
+  btns.push(["画像で保存・シェア",shareImage],["文字でシェア",share,true],["単元を選ぶ",()=>{renderHome();show("home")},true],["最初からやり直す",reset,true]);
+  setResult(left?"第"+S.rounds+"回　クリア！":"全問クリア！",roundRight+" / "+roundSize+"（"+p+"％）",
+    wrongSet.length?"まちがいを全部なおせました。（点数は1回目の結果です）":"ぜんぶ1回で正解。すごい！",
+    "累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）　未出題 "+left+"問",btns);
+}
+
+const IMG_FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif';
+function penCircle(g,cx,cy,rx,ry,col){
+  g.strokeStyle=col;g.lineWidth=11;g.lineCap="round";g.lineJoin="round";g.beginPath();
+  const n=140,turns=1.12,start=-2.2;
+  for(let i=0;i<=n;i++){
+    const t=i/n,a=start+t*turns*2*Math.PI,k=1+0.045*Math.sin(a*3+1)+0.05*t;
+    const x=cx+Math.cos(a)*rx*k,y=cy+Math.sin(a)*ry*k*(1-0.04*t);
+    if(i)g.lineTo(x,y);else g.moveTo(x,y);
+  }
+  g.stroke();
+}
+function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fill()}
+async function makeImage(){
+  try{await document.fonts.load('700 40px "Zen Maru Gothic"');await document.fonts.load('500 30px "Zen Maru Gothic"')}catch(e){}
+  const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+  const g=c.getContext("2d"),F=IMG_FONT;
+  const NAVY="#1B2A4A",BLUE="#2B5BD7",RED="#E0314B",SUB="#5B6880";
+  // ノート風の背景
+  g.fillStyle="#F6F9FF";g.fillRect(0,0,W,H);
+  g.strokeStyle="#CFDDF2";g.lineWidth=2;
+  for(let y=120;y<H;y+=60){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.strokeStyle="#E0566B";g.lineWidth=3;g.beginPath();g.moveTo(110,0);g.lineTo(110,H);g.stroke();
+  [200,675,1150].forEach(y=>{g.fillStyle="#E4ECF9";g.beginPath();g.arc(52,y,18,0,Math.PI*2);g.fill();g.strokeStyle="#CFDDF2";g.lineWidth=2;g.stroke()});
+  // 見出し
+  const d=new Date(),ds=d.getFullYear()+"."+(d.getMonth()+1)+"."+d.getDate();
+  g.textAlign="left";g.textBaseline="alphabetic";
+  g.fillStyle=NAVY;g.font="700 46px "+F;g.fillText("保健テスト 予想問題",170,180);
+  g.fillStyle=SUB;g.font="500 30px "+F;g.fillText(ds+"　第"+S.rounds+"回",170,240);
+  // ニックネーム
+  const nm=(S.nick||"ゲスト")+"さん";
+  let fs=76;g.font="700 "+fs+"px "+F;
+  while(g.measureText(nm).width>800&&fs>36){fs-=4;g.font="700 "+fs+"px "+F}
+  g.fillStyle=NAVY;g.fillText(nm,170,360);
+  // 点数
+  const p=pct(roundRight,roundSize);
+  const s1=String(roundRight),s2="/"+roundSize;
+  g.font="700 220px "+F;const w1=g.measureText(s1).width;
+  g.font="700 90px "+F;const w2=g.measureText(s2).width;
+  const x0=620-(w1+w2)/2;
+  g.fillStyle=BLUE;g.font="700 220px "+F;g.fillText(s1,x0,700);
+  g.fillStyle=SUB;g.font="700 90px "+F;g.fillText(s2,x0+w1+4,700);
+  penCircle(g,620,610,350,205,RED);
+  g.textAlign="center";
+  g.fillStyle=NAVY;g.font="700 60px "+F;g.fillText("正解率 "+p+"％",620,890);
+  // 赤ペンのコメント
+  const cm=p>=90?"たいへんよくできました！":p>=70?"よくできました！":p>=50?"あと少し！":"ここからのびる！";
+  g.save();g.translate(640,958);g.rotate(-0.05);g.fillStyle=RED;g.font="700 50px "+F;g.fillText(cm,0,0);g.restore();
+  // 単元ごと
+  g.textAlign="left";g.fillStyle=SUB;g.font="500 28px "+F;g.fillText("単元ごとの正解（1回目）",170,1010);
+  const ts=Object.keys(roundTopics),n=Math.max(ts.length,1),rh=Math.min(44,Math.floor(250/n)),f2=Math.round(rh*0.58);
+  ts.forEach((t,i)=>{
+    const y=1030+i*rh+rh*0.72,v=roundTopics[t],r=v.r/v.t;
+    g.fillStyle=NAVY;g.font="500 "+f2+"px "+F;g.textAlign="left";g.fillText(t,170,y);
+    g.fillStyle="#DCE6F7";rr(g,440,y-f2*0.8,420,f2*0.7,8);
+    g.fillStyle=r>=0.8?"#1B8A57":r>=0.5?BLUE:RED;rr(g,440,y-f2*0.8,Math.max(8,420*r),f2*0.7,8);
+    g.fillStyle=SUB;g.textAlign="right";g.fillText(v.r+"/"+v.t,980,y);
+  });
+  // フッター
+  g.textAlign="left";g.fillStyle=SUB;g.font="500 28px "+F;
+  g.fillText("累計 "+S.first+" / "+S.total+"問（"+pct(S.first,S.total)+"％）",170,1320);
+  return await new Promise(r=>c.toBlob(r,"image/png"));
+}
+async function shareImage(){
+  $("msg").textContent="画像を作っています…";
+  let blob;
+  try{blob=await makeImage();if(!blob)throw 0}catch(e){$("msg").textContent="画像を作れませんでした。";return}
+  const name="hoken-score.png",file=new File([blob],name,{type:"image/png"});
+  const url=URL.createObjectURL(blob),img=$("shareImg");
+  img.src=url;img.classList.remove("hide");
+  $("msg").textContent="画像ができました。スマホは画像を長押しでも保存できます。";
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+
+async function share(){
+  const t=S.nick+"：保健テスト予想問題 第"+S.rounds+"回 "+roundRight+"/"+roundSize+"問（"+pct(roundRight,roundSize)+"％）｜累計 "+S.first+"/"+S.total+"問（"+pct(S.first,S.total)+"％）";
+  try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(t);$("msg").textContent="スコアをコピーしました。友達に送ろう！"}
+  catch(e){prompt("コピーして友達に送ってね",t)}
+}
+function reset(){
+  if(!confirm("これまでの記録を消して、最初からやり直しますか？"))return;
+  S={seen:[],first:0,total:0,rounds:0,uid:S.uid,nick:S.nick};save();renderHome();show("home");
+}
+
+$("start").onclick=()=>{
+  if(!S.nick){alert("ニックネームを入れてください");$("nick").focus();return}
+  if(!sel.size){alert("単元を1つ以上選んでください");return}
+  startRound();
+};
+$("nick").value=S.nick;
+$("nick").oninput=e=>{S.nick=e.target.value.trim().slice(0,12);save()};
+
+$("resetHome").onclick=reset;
+renderHome();
+</script>
+</body>
+</html>
